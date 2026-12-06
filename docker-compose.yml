@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: opsflow }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 2s, retries: 30 }
+  redis:
+    image: redis:7-alpine
+  api:
+    build: .
+    environment:
+      OF_DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/opsflow
+      OF_REDIS_URL: redis://redis:6379/0
+      OF_JWT_SECRET: ${OF_JWT_SECRET:-change-me-in-production}
+    ports: ["8000:8000"]
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_started } }
+volumes:
+  pgdata:
